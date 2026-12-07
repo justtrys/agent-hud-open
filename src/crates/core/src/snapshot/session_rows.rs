@@ -132,12 +132,7 @@ impl crate::AgentHudCore {
                         .get(&(log.source.as_str(), log.id.as_str()))
                         .copied(),
                 );
-                if let Some(title) = projection.titles.get(&log.id) {
-                    session["title"] = json!(title);
-                }
-                if let Some(pct) = projection.context_percents.get(&log.id) {
-                    session["contextPercent"] = json!(*pct);
-                }
+                projection.apply_session_metadata(&log.id, &mut session);
                 Self::session_totals(&mut session, log, &family, currency);
                 (log.path.clone(), session)
             })

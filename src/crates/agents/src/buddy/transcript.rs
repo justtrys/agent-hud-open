@@ -221,11 +221,16 @@ impl Log {
         };
         let out = output + if inclusive { 0 } else { reasoning.unwrap_or(0) };
         let write = write.min(fresh);
-        // WorkBuddy AI reports these as a breakdown of outputTokens.
+        // WorkBuddy AI's compact message.usage omits the breakdown that
+        // accompanies the same output count in providerData.usage.
         let reasoning = reasoning
             .or_else(|| {
-                first(u, &["outputTokensDetails", "output_tokens_details"])
-                    .and_then(|details| detail_tokens(details, "reasoning_tokens"))
+                [u, &p["usage"], &p["rawUsage"]]
+                    .into_iter()
+                    .find_map(|usage| {
+                        first(usage, &["outputTokensDetails", "output_tokens_details"])
+                            .and_then(|details| detail_tokens(details, "reasoning_tokens"))
+                    })
             })
             .unwrap_or(0)
             .min(out);

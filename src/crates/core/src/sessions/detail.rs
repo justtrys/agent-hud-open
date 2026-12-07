@@ -16,12 +16,7 @@ impl AgentHudCore {
         let mut value = self.presentation(now).session(log, child);
         Self::session_totals(&mut value, log, family, currency);
         if let Some(proj) = self.usage_projection.as_ref() {
-            if let Some(title) = proj.titles.get(&log.id) {
-                value["title"] = json!(title);
-            }
-            if let Some(pct) = proj.context_percents.get(&log.id) {
-                value["contextPercent"] = json!(*pct);
-            }
+            proj.apply_session_metadata(&log.id, &mut value);
         }
         value
     }
@@ -152,11 +147,6 @@ impl AgentHudCore {
                 .then_with(|| a["id"].as_str().cmp(&b["id"].as_str()))
         });
         let child = child_activity.get(&(source.as_str(), id)).copied();
-        let title = self
-            .usage_projection
-            .as_ref()
-            .and_then(|p| p.titles.get(id))
-            .cloned();
         let (log, bytes) = self.load_parser(&path)?;
         let mut session = log_session(&log, now, child);
         self.presentation(now).overlay(
@@ -172,8 +162,8 @@ impl AgentHudCore {
                 log.live.claude_project_origin.as_ref(),
             );
         }
-        if let Some(title) = title {
-            session["title"] = json!(title);
+        if let Some(proj) = self.usage_projection.as_ref() {
+            proj.apply_session_metadata(id, &mut session);
         }
         for (key, value) in totals.as_object().unwrap() {
             session[key] = value.clone();
