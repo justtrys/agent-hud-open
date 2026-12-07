@@ -186,7 +186,8 @@ impl AgentHudCore {
             let modified = metadata.modified;
             let original = self.logs.get(&path).cloned();
             let reset = original.as_ref().is_none_or(|log| {
-                log.parser_version != PARSER_VERSION
+                log.gone
+                    || log.parser_version != PARSER_VERSION
                     || metadata.length < log.length
                     || (metadata.length == log.length && modified != log.modified)
             });
@@ -217,7 +218,6 @@ impl AgentHudCore {
             };
             if !reset
                 && !self.reads.forced.contains(&path)
-                && !original.as_ref().is_some_and(|head| head.gone)
                 && log.length == metadata.length
                 && log.modified == modified
                 && (if compressed::is_archive(&path) {
