@@ -1,10 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import {
   agentArtwork,
   agentArtworkKey,
   agentVendorName,
 } from "../src/agent-artwork.ts";
+
+test("DeepWorks uses its full-color application icon in both themes", () => {
+  for (const light of [true, false]) {
+    const artwork = agentArtwork("deepworks", light);
+    assert.equal(artwork?.vendor, "DeepWorks");
+    assert.equal(artwork.tint, null);
+    assert.equal(artwork.template, false);
+    assert.equal(artwork.file, "deepworks");
+    assert.ok(existsSync(new URL(artwork.url)));
+  }
+});
 
 test("an agent without its own artwork keeps its vendor's name", () => {
   assert.equal(agentVendorName("droid"), "Factory Droid");
