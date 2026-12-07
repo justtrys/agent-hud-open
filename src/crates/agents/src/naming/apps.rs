@@ -33,6 +33,7 @@ pub fn bundle_app(bundle: &str) -> Option<&'static str> {
         ("com.google.antigravity", "antigravity"),
         (crate::trae::process::BUNDLES[0], "trae"),
         (crate::trae::process::BUNDLES[1], "trae"),
+        (crate::discovery::CUSTOM_MAC_ID, AGENT_HUD),
         ("app.agenthud", AGENT_HUD),
         ("com.agenthud", AGENT_HUD),
     ];

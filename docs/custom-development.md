@@ -23,3 +23,5 @@
 | 追溯本地改动 | `git log --oneline v0.7.5..custom/main` 和 `git diff --stat v0.7.5...custom/main` |
 
 代码边界、平台适配、Swift 参考实现的对齐规则和第三方素材声明沿用上游文档。[贡献指南](../CONTRIBUTING.md) · [开发手册](development.md) · [客户端接口约定](agent-contract.md) · [第三方声明](third-party.md)
+
+已有打包记录的工作区要留意 `src/apps/desktop/src-tauri/resources/agent-hud-engine`。Tauri 会把这个资源复制到测试输出目录，可能覆盖同名测试引擎。改过采集逻辑后，先用当前提交重新构建桌面包，再串行执行完整 Rust 回归。HUD-002 的 Qoder 回归曾因测试运行了旧资源而失败。

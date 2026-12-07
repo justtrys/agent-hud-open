@@ -1,5 +1,5 @@
 //! Agent HUD's data folder, named after the app's identifier on each system.
-//! Every edition of the app uses the same one.
+//! The custom macOS edition has its own directory and no earlier data to adopt.
 //!
 //! Builds before the app took those identifiers kept their data in
 //! `app.agenthud.next`. The app moves that folder once at launch (`adopt`),
@@ -15,7 +15,7 @@ use std::{
 /// desktop app's Tauri configuration gives it. A build uses its own system's
 /// name; the test below checks all three on every system.
 #[allow(dead_code)]
-pub(crate) const MAC: &str = "app.agenthud.mac";
+pub(crate) const MAC: &str = crate::CUSTOM_MAC_ID;
 #[allow(dead_code)]
 pub(crate) const WINDOWS: &str = "app.agenthud.windows";
 #[allow(dead_code)]
@@ -30,17 +30,17 @@ pub(crate) const LOCK: &str = "instance.lock";
 /// it, else an earlier build's while that one is still there.
 pub(crate) fn resolve(parent: &Path, name: &str) -> PathBuf {
     let current = parent.join(name);
-    let earlier = parent.join(EARLIER);
-    if current.join(LOCK).exists() || !earlier.is_dir() {
-        current
-    } else {
-        earlier
+    if current.join(LOCK).exists() {
+        return current;
     }
+    earlier(parent, name).unwrap_or(current)
 }
 
 /// An earlier build's folder under `parent`, while it is there.
-pub(crate) fn earlier(parent: &Path) -> Option<PathBuf> {
-    Some(parent.join(EARLIER)).filter(|path| path.is_dir())
+pub(crate) fn earlier(parent: &Path, name: &str) -> Option<PathBuf> {
+    (name != MAC)
+        .then(|| parent.join(EARLIER))
+        .filter(|path| path.is_dir())
 }
 
 /// Moves an earlier build's folder under `parent` to `name`.
@@ -51,10 +51,9 @@ pub(crate) fn earlier(parent: &Path) -> Option<PathBuf> {
 /// folder an earlier build wrote after the move adds only what this build's
 /// folder lacks, and is removed once nothing of it is left.
 pub(crate) fn adopt(parent: &Path, name: &str) -> io::Result<()> {
-    let earlier = parent.join(EARLIER);
-    if !earlier.is_dir() {
+    let Some(earlier) = earlier(parent, name) else {
         return Ok(());
-    }
+    };
     let current = parent.join(name);
     if current.join(LOCK).exists() {
         return merge(&earlier, &current);
@@ -103,7 +102,7 @@ mod tests {
     fn each_name_is_the_apps_identifier_on_its_system() {
         let tauri = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/desktop/src-tauri");
         for (file, name) in [
-            ("tauri.conf.json", MAC),
+            ("tauri.macos.conf.json", MAC),
             ("tauri.windows.conf.json", WINDOWS),
             ("tauri.linux.conf.json", LINUX),
         ] {
@@ -113,17 +112,32 @@ mod tests {
     }
 
     #[test]
+    fn custom_mac_leaves_both_upstream_data_folders_alone() {
+        let temp = tempfile::tempdir().unwrap();
+        let parent = temp.path();
+        for folder in ["app.agenthud.mac", EARLIER] {
+            write(&parent.join(folder).join(LOCK), "official");
+        }
+        assert_eq!(resolve(parent, MAC), parent.join(MAC));
+        adopt(parent, MAC).unwrap();
+        assert!(!parent.join(MAC).exists());
+        for folder in ["app.agenthud.mac", EARLIER] {
+            assert_eq!(read(&parent.join(folder).join(LOCK)), "official");
+        }
+    }
+
+    #[test]
     fn the_earlier_folder_stays_in_use_until_this_one_has_been_used() {
         let temp = tempfile::tempdir().unwrap();
         let parent = temp.path().join("data");
-        assert_eq!(resolve(&parent, MAC), parent.join(MAC));
+        assert_eq!(resolve(&parent, LINUX), parent.join(LINUX));
         fs::create_dir_all(parent.join(EARLIER)).unwrap();
-        assert_eq!(resolve(&parent, MAC), parent.join(EARLIER));
+        assert_eq!(resolve(&parent, LINUX), parent.join(EARLIER));
         // The web view's folder alone does not make it this build's.
-        fs::create_dir_all(parent.join(MAC).join("EBWebView")).unwrap();
-        assert_eq!(resolve(&parent, MAC), parent.join(EARLIER));
-        write(&parent.join(MAC).join(LOCK), "");
-        assert_eq!(resolve(&parent, MAC), parent.join(MAC));
+        fs::create_dir_all(parent.join(LINUX).join("EBWebView")).unwrap();
+        assert_eq!(resolve(&parent, LINUX), parent.join(EARLIER));
+        write(&parent.join(LINUX).join(LOCK), "");
+        assert_eq!(resolve(&parent, LINUX), parent.join(LINUX));
     }
 
     #[test]
@@ -134,13 +148,13 @@ mod tests {
         write(&earlier.join("ledger.sqlite"), "ledger");
         write(&earlier.join("hooks/inbox/event.json"), "event");
         write(&earlier.join(LOCK), "");
-        adopt(&parent, MAC).unwrap();
-        let current = parent.join(MAC);
+        adopt(&parent, LINUX).unwrap();
+        let current = parent.join(LINUX);
         assert!(!earlier.exists());
         assert_eq!(read(&current.join("ledger.sqlite")), "ledger");
         assert_eq!(read(&current.join("hooks/inbox/event.json")), "event");
-        assert_eq!(resolve(&parent, MAC), current);
-        assert_eq!(super::earlier(&parent), None);
+        assert_eq!(resolve(&parent, LINUX), current);
+        assert_eq!(super::earlier(&parent, LINUX), None);
     }
 
     #[test]

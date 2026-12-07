@@ -25,12 +25,15 @@ fn records(db: &Connection, store: &Store) -> Vec<crate::transcript::records::Re
 #[test]
 fn every_client_of_the_database_has_its_store_and_its_own_plugin() {
     let ids = STORES.iter().map(|s| s.agent.id).collect::<Vec<_>>();
-    assert_eq!(ids, ["opencode", "kilo", "mimocode", "teleagent"]);
+    assert_eq!(
+        ids,
+        ["opencode", "kilo", "mimocode", "teleagent", "deepworks"]
+    );
     for client in STORES {
         assert!(std::ptr::eq(store(client.agent.id).unwrap(), client));
-        // TeleAgent uses the same database and does not load the OpenCode plugin.
+        // Desktop stores that Agent HUD only reads.
         let Some(observer) = client.agent.observer else {
-            assert_eq!(client.agent.id, "teleagent");
+            assert!(matches!(client.agent.id, "teleagent" | "deepworks"));
             continue;
         };
         // The plugin is OpenCode's, written for this client's ids and folder

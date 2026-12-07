@@ -1,7 +1,16 @@
 // The app's engine, and its answers as a tool's result.
 import { EngineClient } from "@agent-hud/engine-client";
+import { basename, dirname, join } from "node:path";
 
-export const engine = new EngineClient(undefined, "app");
+// A packaged relay can also be started directly, without the desktop --mcp launcher.
+const bundledEngine =
+  basename(process.execPath) === "agent-hud-mcp"
+    ? join(dirname(process.execPath), "agent-hud-engine")
+    : undefined;
+export const engine = new EngineClient(
+  process.env.AGENTHUD_ENGINE ?? bundledEngine,
+  "app",
+);
 
 /** A panel tree node with its id and type first and its children last, so the tree
  * reads top down; the engine's JSON comes with its keys sorted. */

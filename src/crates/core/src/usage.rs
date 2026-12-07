@@ -26,6 +26,17 @@ pub(crate) struct UsageProjection {
     pub(crate) counts: HashMap<String, usize>,
 }
 
+impl UsageProjection {
+    pub(crate) fn apply_session_metadata(&self, id: &str, session: &mut Value) {
+        if let Some(title) = self.titles.get(id) {
+            session["title"] = json!(title);
+        }
+        if let Some(percent) = self.context_percents.get(id) {
+            session["contextPercent"] = json!(percent);
+        }
+    }
+}
+
 /// A WorkBuddy or CodeBuddy transcript its client made and never wrote to,
 /// such as one of a `-p` run that failed at once. These clients name a
 /// session only in its lines, so it holds none: kept, it was counted and

@@ -181,9 +181,13 @@ pub fn run_with_options(
                     .and_then(|product| product.claude_plugin_paths()),
             )?);
             app.manage(deepseek_plugin::DeepSeekPlugin::new()?);
-            claude_plugin::repair_on_launch(app.handle());
-            deepseek_plugin::repair_on_launch(app.handle());
-            mcp_clients::repair_on_launch(app.handle());
+            // Automatic repairs can repoint the installed edition's plugins and MCP entries.
+            let custom = app.config().identifier == agent_hud_runtime::CUSTOM_MAC_ID;
+            if !custom {
+                claude_plugin::repair_on_launch(app.handle());
+                deepseek_plugin::repair_on_launch(app.handle());
+                mcp_clients::repair_on_launch(app.handle());
+            }
             app.manage(picture::Pictures::default());
             let directory = agent_hud_runtime::local_tools_directory()?;
             let demo_data = directory.join("demo-run");

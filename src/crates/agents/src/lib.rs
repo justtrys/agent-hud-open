@@ -54,6 +54,7 @@ pub mod coding_plans;
 pub mod copilot;
 pub mod cursor;
 pub mod deepseek;
+pub mod deepworks;
 pub mod devin;
 pub mod droid;
 pub mod glm;

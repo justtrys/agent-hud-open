@@ -499,12 +499,8 @@ impl AgentHudCore {
                             }
                         }
                     }
-                    if let Some(title) = self
-                        .usage_projection
-                        .as_ref()
-                        .and_then(|p| p.titles.get(&log.id))
-                    {
-                        value["title"] = json!(title);
+                    if let Some(proj) = self.usage_projection.as_ref() {
+                        proj.apply_session_metadata(&log.id, &mut value);
                     }
                     if let Some(pct) = claude_shares.get(&log.path) {
                         value["pctOfWindow"] = json!(*pct);

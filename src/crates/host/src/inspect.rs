@@ -60,15 +60,18 @@ pub(crate) struct Inspect {
 pub(crate) fn install(app: &tauri::AppHandle, demo: bool) -> Result<(), String> {
     let data = agent_hud_runtime::local_tools_directory()?;
     let folder = data.join(if demo { "demo-inspect" } else { "inspect" });
+    let custom = app.config().identifier == agent_hud_runtime::CUSTOM_MAC_ID;
     let pictures = if demo {
         folder.clone()
+    } else if custom {
+        data.join("tmp")
     } else {
         agent_hud_runtime::home_directory()?
             .join(".agenthud")
             .join("tmp")
     };
     content::prune(&pictures, KEEP_DAYS);
-    if !demo {
+    if !demo && !custom {
         if let Ok(executable) = std::env::current_exe() {
             hosts::install(&executable);
         }

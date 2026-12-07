@@ -73,6 +73,8 @@ static WORKBUDDY_DISCOVERY: Discovery = Discovery {
     settings: &[
         Location::home(&[], &[".workbuddy"], "settings.json"),
         Location::home(&[], &[".workbuddy"], "models.json"),
+        Location::home(&[], &[".workbuddy-ai"], "settings.json"),
+        Location::home(&[], &[".workbuddy-ai"], "models.json"),
     ],
     sessions: &[
         Location::home(&[], &[".workbuddy"], "projects"),
@@ -81,7 +83,8 @@ static WORKBUDDY_DISCOVERY: Discovery = Discovery {
         Location::home(&[], &[".workbuddy-ai"], "workbuddy.db"),
     ],
     commands: &["workbuddy"],
-    apps: &["WorkBuddy"],
+    apps: &["WorkBuddy", "WorkBuddy AI"],
+    bundles: &["com.tencent.workbuddy.mac", "com.workbuddy.workbuddy-ai"],
     ..Discovery::NONE
 };
 

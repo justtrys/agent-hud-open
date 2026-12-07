@@ -4,6 +4,9 @@
 use crate::{Location, PerOs};
 use serde_json::Value;
 
+/// macOS bundle and Application Support directory of the BrainStream desktop edition.
+pub const CUSTOM_MAC_ID: &str = "local.brainstream.agenthud.custom";
+
 /// A fixed link that brings the client forward without selecting a session.
 pub struct AppNavigation {
     pub kind: &'static str,

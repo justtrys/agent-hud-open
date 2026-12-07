@@ -77,6 +77,18 @@ pub fn entry_models(
     keyed
 }
 
+fn detail_tokens(details: &Value, key: &str) -> Option<u64> {
+    if let Some(items) = details.as_array() {
+        items
+            .iter()
+            .filter_map(|item| item.get(key))
+            .map(n)
+            .reduce(u64::saturating_add)
+    } else {
+        details.get(key).map(n)
+    }
+}
+
 impl Log {
     pub fn buddy(&mut self, v: &Value) {
         let stem = self
@@ -168,18 +180,7 @@ impl Log {
                 "prompt_tokens_details",
             ],
         );
-        let detailed = details.and_then(|v| {
-            if let Some(items) = v.as_array() {
-                let values = items
-                    .iter()
-                    .filter_map(|v| v.get("cached_tokens"))
-                    .map(n)
-                    .collect::<Vec<_>>();
-                (!values.is_empty()).then(|| values.iter().sum())
-            } else {
-                v.get("cached_tokens").map(n)
-            }
-        });
+        let detailed = details.and_then(|v| detail_tokens(v, "cached_tokens"));
         let read = listed.or(detailed).unwrap_or(0);
         let input = first(u, &["input_tokens", "inputTokens", "prompt_tokens"])
             .map(n)
@@ -205,8 +206,7 @@ impl Log {
                 "reasoningTokens",
             ],
         )
-        .map(n)
-        .unwrap_or(0);
+        .map(n);
         let inclusive = (listed.is_none() && detailed.is_some())
             || first(u, &["total_tokens", "totalTokens"]).map(n) == input.checked_add(output);
         let fresh = if let Some(miss) = first(u, &["cachedMissTokens", "cacheMissTokens"]) {
@@ -219,9 +219,21 @@ impl Log {
         } else {
             input + write
         };
-        let out = output + if inclusive { 0 } else { reasoning };
+        let out = output + if inclusive { 0 } else { reasoning.unwrap_or(0) };
         let write = write.min(fresh);
-        let reasoning = reasoning.min(out);
+        // WorkBuddy AI's compact message.usage omits the breakdown that
+        // accompanies the same output count in providerData.usage.
+        let reasoning = reasoning
+            .or_else(|| {
+                [u, &p["usage"], &p["rawUsage"]]
+                    .into_iter()
+                    .find_map(|usage| {
+                        first(usage, &["outputTokensDetails", "output_tokens_details"])
+                            .and_then(|details| detail_tokens(details, "reasoning_tokens"))
+                    })
+            })
+            .unwrap_or(0)
+            .min(out);
         let model = text(&p["model"])
             .or_else(|| text(&p["requestModelId"]))
             .or_else(|| text(&v["message"]["model"]))

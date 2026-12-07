@@ -161,3 +161,80 @@ fn an_unwritten_workbuddy_transcript_is_neither_counted_nor_listed() {
         .collect::<Vec<_>>();
     assert_eq!(ids, ["workbuddy:wb_1"]);
 }
+
+#[test]
+fn workbuddy_ai_joins_its_own_context_and_splits_nested_usage() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut roots = Vec::new();
+    let now_ms = Utc::now().timestamp_millis();
+    for (folder, session, used) in [(".workbuddy", "cn", 20), (".workbuddy-ai", "intl", 70)] {
+        let home = temp.path().join(folder);
+        let projects = home.join("projects");
+        fs::create_dir_all(&projects).unwrap();
+        let db = Connection::open(home.join("workbuddy.db")).unwrap();
+        db.execute_batch(
+            "CREATE TABLE sessions (id TEXT PRIMARY KEY, custom_title TEXT, title TEXT);
+             CREATE TABLE session_usage (session_id TEXT PRIMARY KEY, used INTEGER, size INTEGER, credit_json TEXT);",
+        )
+        .unwrap();
+        db.execute(
+            "INSERT INTO sessions VALUES (?1, NULL, ?2)",
+            [session, folder],
+        )
+        .unwrap();
+        db.execute(
+            "INSERT INTO session_usage VALUES (?1, ?2, 100, NULL)",
+            (session, used),
+        )
+        .unwrap();
+        fs::write(
+            projects.join(format!("{session}.jsonl")),
+            format!("{}\n", json!({
+                "sessionId": session, "timestamp": now_ms, "type": "message", "role": "assistant",
+                "message": {"usage": {"input_tokens":70, "cache_read_input_tokens":20,
+                    "output_tokens":30,"total_tokens":100}},
+                "status": "completed", "providerData": {"model": "example", "usage": {
+                    "inputTokens": 70, "inputTokensDetails": [{"cached_tokens": 20}],
+                    "outputTokens": 30, "outputTokensDetails": [{"reasoning_tokens": 12}],
+                    "totalTokens": 100
+                }}
+            })),
+        )
+        .unwrap();
+        roots.push(SourceRoot {
+            path: projects,
+            provider: "workbuddy",
+        });
+    }
+    let mut backend = AgentHudCore::new(roots, temp.path().join("hud"));
+    let snapshot = backend.request("snapshot", json!({})).unwrap();
+    assert_eq!(snapshot["totals"]["total"], 200);
+    let sessions = snapshot["sessions"].as_array().unwrap();
+    let list = backend
+        .request("sessions", json!({"scope":"all","source":"workbuddy"}))
+        .unwrap();
+    for (id, title, percent) in [
+        ("workbuddy:cn", ".workbuddy", 20.0),
+        ("workbuddy:intl", ".workbuddy-ai", 70.0),
+    ] {
+        let session = sessions.iter().find(|s| s["id"] == id).unwrap();
+        assert_eq!(session["title"], title);
+        assert_eq!(session["contextPercent"], percent);
+        let listed = list["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["id"] == id)
+            .unwrap();
+        assert_eq!(listed["contextPercent"], percent);
+        let detail = backend
+            .request("session_detail", json!({"id": id}))
+            .unwrap();
+        assert_eq!(detail["session"]["contextPercent"], percent);
+        assert_eq!(detail["usage"]["input"], 50);
+        assert_eq!(detail["usage"]["output"], 18);
+        assert_eq!(detail["usage"]["cacheRead"], 20);
+        assert_eq!(detail["usage"]["reasoning"], 12);
+        assert_eq!(detail["usage"]["total"], 100);
+    }
+}

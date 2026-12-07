@@ -43,7 +43,7 @@ pub use agent_hud_platform::packaged;
 pub use agent_hud_platform::registered_applications;
 #[cfg(target_os = "windows")]
 pub use agent_hud_platform::windows_session;
-pub use agent_hud_platform::CollectionGate;
+pub use agent_hud_platform::{CollectionGate, CUSTOM_MAC_ID};
 pub use open::{open_cached_session, CachedOpen};
 pub use routes::{
     brand_fittings, brand_rows, codex_command_line, install_record as client_installs,
