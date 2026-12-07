@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    working-directory: source
+
 concurrency:
   group: windows-${{ github.ref }}
   cancel-in-progress: true
@@ -25,6 +29,8 @@ jobs:
         with:
           node-version: 24
       - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: source/package.json
       - uses: oven-sh/setup-bun@v2
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -34,8 +40,8 @@ jobs:
           cache-on-failure: true
           # The ACP helper (src/apps/acp) is a workspace of its own.
           workspaces: |
-            .
-            src/apps/acp
+            source
+            source/src/apps/acp
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
       - run: pnpm run check:platform
@@ -78,8 +84,8 @@ jobs:
         with:
           name: agent-hud-open-windows-x86_64-unsigned
           path: |
-            target/release/bundle/nsis/*-setup.exe
-            target/release/bundle/nsis/provenance.json
-            target/release/bundle/nsis/SHA256SUMS
+            source/target/release/bundle/nsis/*-setup.exe
+            source/target/release/bundle/nsis/provenance.json
+            source/target/release/bundle/nsis/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
