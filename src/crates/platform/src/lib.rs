@@ -101,6 +101,8 @@ pub fn client_program(name: &str) -> Option<installs::Program> {
 }
 use std::path::{Path, PathBuf};
 
+pub use agent_hud_agents::discovery::CUSTOM_MAC_ID;
+
 pub struct NativePlatform {
     home: PathBuf,
 }

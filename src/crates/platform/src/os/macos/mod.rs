@@ -40,7 +40,7 @@ pub(crate) const MOVES_CLAUDE_JOBS: bool = true;
 pub(crate) const OPENS_CLAUDE_PROJECTS: bool = true;
 mod legacy_preferences;
 pub(crate) fn legacy_preferences() -> Option<serde_json::Value> {
-    legacy_preferences::read()
+    LEGACY_MAC_HISTORY.then(legacy_preferences::read).flatten()
 }
 /// `text` as this file system compares folder names: plain text, with no
 /// trailing separator. Letter case is kept: a case-sensitive volume keeps two
@@ -52,7 +52,8 @@ pub(crate) const VALIDATION: &str = "macos-live-verified";
 pub(crate) const PORTABLE_VALIDATION: &str = "live-verified";
 /// The operating system whose facts the agents' descriptors give here.
 pub(crate) const OS: agent_hud_agents::Os = agent_hud_agents::Os::MacOs;
-pub(crate) const LEGACY_MAC_HISTORY: bool = true;
+/// Agent HUD Custom starts without importing the official app's history or defaults.
+pub(crate) const LEGACY_MAC_HISTORY: bool = false;
 pub(crate) fn launched_executable() -> std::io::Result<PathBuf> {
     std::env::current_exe()
 }
@@ -147,7 +148,9 @@ pub(crate) fn reveal_transcript(path: &Path) -> Result<(), String> {
     )
 }
 pub(crate) fn legacy_quota_database(home: &Path) -> Option<PathBuf> {
-    legacy_history::quota_database(home)
+    LEGACY_MAC_HISTORY
+        .then(|| legacy_history::quota_database(home))
+        .flatten()
 }
 pub(crate) fn processes() -> Result<Vec<ProcessInfo>, String> {
     super::unix::processes(

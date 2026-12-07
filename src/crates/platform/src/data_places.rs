@@ -133,7 +133,7 @@ impl NativePlatform {
         if directory(DATA_DIR_VARIABLE).is_some() {
             return None;
         }
-        data_folder::earlier(&os::data_parent(&self.home))
+        data_folder::earlier(&os::data_parent(&self.home), os::DATA_FOLDER)
     }
     /// Moves an earlier build's data folder to the app's own. Only a copy
     /// holding `shared_instance_lock` may call it, before it claims its data.

@@ -9,6 +9,13 @@ impl StartConfig {
     /// clients' command lines, and the folder for tasks with no project,
     /// `~/.agenthud/sessions/<client>/<request>`.
     pub fn find(home: &Path) -> Self {
+        let task_root = if crate::os::DATA_FOLDER == crate::CUSTOM_MAC_ID {
+            crate::NativePlatform { home: home.into() }
+                .data_dir()
+                .join("sessions")
+        } else {
+            home.join(".agenthud").join("sessions")
+        };
         Self {
             home: home.to_path_buf(),
             claude_config: crate::claude_plugin::claude_config_directory(home),
@@ -25,7 +32,7 @@ impl StartConfig {
             antigravity_executable: None,
             claude_desktop: false,
             codex_desktop: false,
-            task_root: home.join(".agenthud").join("sessions"),
+            task_root,
             environment: BTreeMap::new(),
         }
     }

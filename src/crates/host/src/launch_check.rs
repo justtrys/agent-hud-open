@@ -140,6 +140,13 @@ fn check(app: &tauri::AppHandle) -> Value {
         .filter(|brand| here(brand.id) && on(brand.id))
     {
         for fitting in agent_hud_runtime::brand_fittings(brand) {
+            // Checking these installs them as a side effect. A side-by-side macOS
+            // build leaves the official app's registrations with their owner.
+            if app.config().identifier == agent_hud_runtime::CUSTOM_MAC_ID
+                && matches!(fitting, Fitting::Tools | Fitting::Plugin)
+            {
+                continue;
+            }
             let outcome = match fitting {
                 Fitting::Hooks | Fitting::Observer => hooks_outcome(hooks.as_ref(), brand),
                 Fitting::Plugin => plugin(app, brand.id),
