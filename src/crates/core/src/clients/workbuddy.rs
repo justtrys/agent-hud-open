@@ -103,60 +103,57 @@ pub(crate) fn ceiling_quotas<'a>(
         .collect()
 }
 
-fn find_workbuddy_db(logs: &[&LogHead], roots: &[(PathBuf, &'static str)]) -> Option<PathBuf> {
-    let mut candidates = Vec::<PathBuf>::new();
-    for (root, source) in roots {
-        if *source == "workbuddy" {
-            if let Some(parent) = root.parent() {
-                candidates.push(parent.join("workbuddy.db"));
-                candidates.push(parent.join("data/workbuddy.db"));
-            }
-        }
-    }
-    for log in logs {
-        if log.source == "workbuddy" {
-            let mut cur = log.path.parent();
-            while let Some(dir) = cur {
-                if dir.file_name().and_then(|s| s.to_str()) == Some("projects") {
-                    if let Some(parent) = dir.parent() {
-                        candidates.push(parent.join("workbuddy.db"));
-                        candidates.push(parent.join("data/workbuddy.db"));
-                    }
-                    break;
-                }
-                cur = dir.parent();
-            }
-        }
-    }
-    candidates.into_iter().find(|p| p.is_file())
-}
-
 pub(crate) fn read_workbuddy_metering(
     logs: &[&LogHead],
     roots: &[(PathBuf, &'static str)],
 ) -> WorkBuddyMeteringReading {
-    let wb_logs: Vec<&LogHead> = logs
+    // Both editions use the same source ID. Join each transcript only to
+    // its own installation, including when both databases are present.
+    let mut by_home = BTreeMap::<&Path, Vec<&LogHead>>::new();
+    for &log in logs
         .iter()
-        .copied()
-        .filter(|l| l.source == "workbuddy" && !l.gone)
-        .collect();
-    if wb_logs.is_empty() {
-        return WorkBuddyMeteringReading::default();
+        .filter(|log| log.source == "workbuddy" && !log.gone)
+    {
+        let root = roots
+            .iter()
+            .filter(|(path, source)| *source == "workbuddy" && log.path.starts_with(path))
+            .map(|(path, _)| path.as_path())
+            .max_by_key(|path| path.components().count())
+            .or_else(|| {
+                log.path
+                    .ancestors()
+                    .find(|dir| dir.file_name().is_some_and(|name| name == "projects"))
+            });
+        if let Some(home) = root.and_then(Path::parent) {
+            by_home.entry(home).or_default().push(log);
+        }
     }
-    let Some(db_path) = find_workbuddy_db(&wb_logs, roots) else {
-        return WorkBuddyMeteringReading::default();
-    };
-    let Ok(reader) = ReadOnlyDatabase::open(&db_path) else {
-        return WorkBuddyMeteringReading::default();
-    };
+    let mut reading = WorkBuddyMeteringReading::default();
+    for (home, wb_logs) in by_home {
+        if let Some(path) = [home.join("workbuddy.db"), home.join("data/workbuddy.db")]
+            .into_iter()
+            .find(|path| path.is_file())
+        {
+            if let Ok(reader) = ReadOnlyDatabase::open(&path) {
+                read_installation(&reader, &wb_logs, &mut reading);
+            }
+        }
+    }
+    reading
+}
+
+fn read_installation(
+    reader: &ReadOnlyDatabase,
+    wb_logs: &[&LogHead],
+    reading: &mut WorkBuddyMeteringReading,
+) {
     let raw_ids: Vec<String> = wb_logs
         .iter()
         .filter_map(|l| l.id.strip_prefix("workbuddy:").map(str::to_owned))
         .collect();
     let Ok(ids_json) = serde_json::to_string(&raw_ids) else {
-        return WorkBuddyMeteringReading::default();
+        return;
     };
-    let mut reading = WorkBuddyMeteringReading::default();
     if let Ok(mut stmt) = reader.connection.prepare(
         "SELECT id, custom_title, title FROM sessions WHERE id IN (SELECT value FROM json_each(?1))",
     ) {
@@ -177,7 +174,7 @@ pub(crate) fn read_workbuddy_metering(
         }
     }
     let mut models_by_session = HashMap::<String, HashSet<String>>::new();
-    for log in &wb_logs {
+    for log in wb_logs {
         let mut set = HashSet::new();
         for k in log.titles.keys() {
             if let Some(m) = k.strip_prefix("model:") {
@@ -191,43 +188,38 @@ pub(crate) fn read_workbuddy_metering(
             models_by_session.insert(log.id.clone(), set);
         }
     }
-    if models_by_session.is_empty() {
-        return reading;
-    }
     let mut entries = HashMap::<String, (u64, u64, BTreeMap<String, f64>)>::new();
     if let Ok(mut stmt) = reader.connection.prepare(
-        "SELECT session_id, CAST(used AS TEXT), CAST(size AS TEXT), credit_json FROM session_usage WHERE credit_json IS NOT NULL AND credit_json != '' AND session_id IN (SELECT value FROM json_each(?1))",
+        "SELECT session_id, CAST(used AS TEXT), CAST(size AS TEXT), credit_json FROM session_usage WHERE session_id IN (SELECT value FROM json_each(?1))",
     ) {
         if let Ok(rows) = stmt.query_map([&ids_json], |row| {
             Ok((
                 row.get::<_, String>(0)?,
                 row.get::<_, Option<String>>(1).ok().flatten(),
                 row.get::<_, Option<String>>(2).ok().flatten(),
-                row.get::<_, String>(3)?,
+                row.get::<_, Option<String>>(3)?,
             ))
         }) {
             for row in rows.flatten() {
                 let used = row.1.and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
                 let size = row.2.and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
-                let Ok(val) = serde_json::from_str::<Value>(&row.3) else {
-                    continue;
-                };
+                let val = row.3.as_deref().and_then(|text| serde_json::from_str::<Value>(text).ok());
                 let mut map = BTreeMap::new();
-                if let Some(obj) = val.as_object() {
+                if let Some(obj) = val.as_ref().and_then(Value::as_object) {
                     for (k, v) in obj {
                         if let Some(num) = v.as_f64() {
                             map.insert(k.clone(), num);
                         }
                     }
                 }
-                if !map.is_empty() {
+                if size > 0 || !map.is_empty() {
                     entries.insert(format!("workbuddy:{}", row.0), (used, size, map));
                 }
             }
         }
     }
     if entries.is_empty() {
-        return reading;
+        return;
     }
     let entry_map: HashMap<String, BTreeMap<String, f64>> = entries
         .iter()
@@ -259,7 +251,6 @@ pub(crate) fn read_workbuddy_metering(
             },
         );
     }
-    reading
 }
 
 fn clean_session_title(raw: Option<String>) -> Option<String> {

@@ -49,7 +49,14 @@ pub const MAX_TURNS: usize = 128;
 ///
 /// 9 reads every log on disk, whatever its age, and keeps every call in it;
 /// 8 read only logs written in the last 31 days and kept 31 days of calls.
-pub const DATA_VERSIONS: &[(&str, u32)] = &[("0.6.0", 7), ("0.6.0-beta.6", 8), ("0.6.0-beta.8", 9)];
+///
+/// 10 separates WorkBuddy AI's reasoning tokens from its inclusive output.
+pub const DATA_VERSIONS: &[(&str, u32)] = &[
+    ("0.6.0", 7),
+    ("0.6.0-beta.6", 8),
+    ("0.6.0-beta.8", 9),
+    ("0.7.5-custom.1", 10),
+];
 
 /// The data version this build reads logs by.
 pub const DATA_VERSION: &str = DATA_VERSIONS[DATA_VERSIONS.len() - 1].0;
