@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    working-directory: source
+
 jobs:
   checks:
     name: Formatting, platform boundary and TypeScript parity
@@ -62,8 +66,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
-            .
-            src/apps/acp
+            source
+            source/src/apps/acp
       # tauri-build requires the bundled resource folder; the packaged engine
       # and MCP relay are not needed to check or test.
       - name: Resource folder
