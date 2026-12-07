@@ -265,9 +265,24 @@ mod tests {
         let in_editor = |root: &agent_hud_core::SourceRoot| {
             matches!(root.provider, "cline" | "roo-code") && root.path.starts_with(&app_data)
         };
+        let deepworks: Vec<_> = all
+            .iter()
+            .filter(|root| root.provider == "deepworks")
+            .map(|root| root.path.clone())
+            .collect();
+        if OS == agent_hud_agents::Os::MacOs {
+            assert_eq!(
+                deepworks,
+                [app_data.join(
+                    "com.deepexi.deepworks/deepworks-engine-data/xdg/data/opencode/opencode.db"
+                )]
+            );
+        } else {
+            assert!(deepworks.is_empty());
+        }
         let roots = all
             .iter()
-            .filter(|root| !matches!(root.provider, "grok-bot" | "cursor" | "goose"))
+            .filter(|root| !matches!(root.provider, "grok-bot" | "cursor" | "goose" | "deepworks"))
             .filter(|root| !in_editor(root))
             .map(|root| {
                 let path = root.path.strip_prefix(home).unwrap().to_owned();

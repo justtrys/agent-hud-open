@@ -62,6 +62,7 @@ pub static ALL: &[&Brand] = &[
     &crate::opencode::brand::KILO,
     &crate::opencode::brand::MIMO_CODE,
     &crate::opencode::brand::TELEAGENT,
+    &crate::deepworks::BRAND,
     &crate::copilot::brand::BRAND,
     &crate::qwen::brand::BRAND,
     &crate::devin::brand::BRAND,

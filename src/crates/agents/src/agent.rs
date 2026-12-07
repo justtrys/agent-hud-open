@@ -77,6 +77,7 @@ pub static ALL: &[&Agent] = &[
     &opencode::KILO,
     &opencode::MIMO_CODE,
     &opencode::TELEAGENT,
+    &crate::deepworks::AGENT,
     &pi::OH_MY_PI,
     &droid::AGENT,
     &cline::CLINE,

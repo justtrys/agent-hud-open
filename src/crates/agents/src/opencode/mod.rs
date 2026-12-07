@@ -29,7 +29,13 @@ pub struct Store {
 }
 
 /// Every client of OpenCode's database, OpenCode first.
-pub static STORES: [&Store; 4] = [&STORE, &KILO_STORE, &MIMO_CODE_STORE, &TELEAGENT_STORE];
+pub static STORES: [&Store; 5] = [
+    &STORE,
+    &KILO_STORE,
+    &MIMO_CODE_STORE,
+    &TELEAGENT_STORE,
+    &crate::deepworks::STORE,
+];
 
 /// The client of OpenCode's database with this id.
 pub fn store(source: &str) -> Option<&'static Store> {

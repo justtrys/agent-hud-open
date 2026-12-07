@@ -70,6 +70,63 @@ fn kilo_code_reads_its_database_alone_from_its_folder() {
 }
 
 #[test]
+fn deepworks_counts_its_managed_database_once_and_keeps_opencode_separate() {
+    let temp = tempfile::tempdir().unwrap();
+    let data = temp.path().join("managed");
+    let cli = temp.path().join("opencode");
+    fs::create_dir_all(&data).unwrap(); // plain directory
+    fs::create_dir_all(&cli).unwrap(); // plain directory
+    let managed = data.join("opencode.db");
+    let at = Utc::now().timestamp_millis() - 60_000;
+    for (path, tokens) in [(&managed, 31), (&cli.join("opencode.db"), 9)] {
+        let db = Connection::open(path).unwrap();
+        db.execute_batch(
+            "CREATE TABLE message(id TEXT PRIMARY KEY, session_id TEXT, data TEXT);
+             CREATE TABLE session_message(id TEXT PRIMARY KEY, session_id TEXT, type TEXT, data TEXT);
+             CREATE TABLE session(id TEXT PRIMARY KEY, title TEXT, directory TEXT);
+             INSERT INTO session VALUES('shared-id','Example','/example');",
+        )
+        .unwrap();
+        let reply = json!({
+            "role":"assistant", "modelID":"example", "providerID":"local",
+            "time":{"created":at}, "tokens":{"input":tokens,"output":2}
+        });
+        db.execute(
+            "INSERT INTO message VALUES('m','shared-id',?1)",
+            [reply.to_string()],
+        )
+        .unwrap();
+        if path == &managed {
+            // A migrated assistant row is present in both tables.
+            db.execute(
+                "INSERT INTO session_message VALUES('m','shared-id','assistant',?1)",
+                [reply.to_string()],
+            )
+            .unwrap();
+        }
+    }
+    let roots = vec![
+        SourceRoot {
+            path: cli,
+            provider: "opencode",
+        },
+        SourceRoot {
+            path: managed,
+            provider: "deepworks",
+        },
+    ];
+    let mut core = AgentHudCore::new(roots, temp.path().join("hud"));
+    assert_eq!(indexed(&mut core)["totals"]["total"], 44);
+    let listed = core.request("sessions", json!({"scope":"all"})).unwrap();
+    assert_eq!(listed["total"], 2);
+    for (source, total) in [("deepworks", 33), ("opencode", 11)] {
+        let id = format!("{source}:shared-id");
+        let detail = core.request("session_detail", json!({"id":id})).unwrap();
+        assert_eq!(detail["usage"]["total"], total);
+    }
+}
+
+#[test]
 fn oh_my_pi_counts_a_moved_session_once_and_never_its_staged_copies() {
     let temp = tempfile::tempdir().unwrap();
     let sessions = temp.path().join(".omp/agent/sessions");
