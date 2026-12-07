@@ -80,6 +80,8 @@ npx @agenthud/install                            # Mac、Windows 或 Linux，用
 
 ## 支持的 agent
 
+本定制版支持在 macOS 查看 WorkBuddy AI 海外版、Qoder 海外版和 DeepWorks 的本地会话与用量。[三款客户端的入口与计量说明](docs/local-agents.zh-CN.md)
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/videos/agent-bots-row-dark.webp">
