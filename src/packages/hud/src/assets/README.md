@@ -23,6 +23,10 @@ Cursor marks are.
 `teleagent.png` is TeleAgent's own app icon, as its contributor sent it in
 agent-hud-open#69, scaled from 640 to 320 pixels.
 
+`deepworks.png` is the original 1024 × 1024 PNG from the `ic10` entry in
+DeepWorks for macOS 1.5.5's `Contents/Resources/icon.icns`, the icon named
+in its Info.plist. Both themes display the vendor's original colors.
+
 The bundled `clawd-sprites.json` is consumed by the original Clawd bot renderer.
 It contains Anthropic's artwork copied unchanged from Claude for macOS
 2.37337.1's Clawd Quest sprite table. Copyright Anthropic PBC, all rights

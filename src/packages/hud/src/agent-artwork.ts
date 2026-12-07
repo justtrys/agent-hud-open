@@ -37,6 +37,7 @@ export const ORIGINAL_ARTWORK_FILES = {
   TRAE: "trae",
   "TRAE CN": "trae",
   TeleAgent: "teleagent",
+  DeepWorks: "deepworks",
 } as const;
 type OriginalVendor = keyof typeof ORIGINAL_ARTWORK_FILES;
 const vendors: Readonly<Record<string, OriginalVendor>> = {
@@ -74,6 +75,7 @@ const vendors: Readonly<Record<string, OriginalVendor>> = {
   trae: "TRAE",
   "trae-cn": "TRAE CN",
   teleagent: "TeleAgent",
+  deepworks: "DeepWorks",
 };
 const templates: ReadonlySet<OriginalVendor> = new Set([
   "Grok",
@@ -116,7 +118,6 @@ export function agentArtworkKey(source: string): string {
 /** Vendors with no mark yet, shown with the generic icon: their own names. */
 const unmarked: Readonly<Record<string, string>> = {
   droid: "Factory Droid",
-  deepworks: "DeepWorks",
 };
 export function agentVendorName(source: string): string {
   const key = agentArtworkKey(source);
