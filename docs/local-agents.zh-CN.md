@@ -15,3 +15,7 @@
 | **DeepWorks** | 从 `~/Library/Application Support/com.deepexi.deepworks/deepworks-engine-data/xdg/data/opencode/opencode.db` 只读获取带助手记录的会话、标题、工作目录、父子关系、模型和 Token。 | 受管数据库单独归入 DeepWorks，独立 OpenCode 的会话归入 OpenCode。统计使用助手记录里的输入、输出、推理、缓存读取和缓存写入。此接入提供历史与计量，范围限于本机数据库。 |
 
 这次定制核对的是 macOS 本地发现、会话和计量。WorkBuddy AI 海外版与 Qoder 海外版的在线账户额度、发送消息和交互控制需要各自的渠道，其中 Qoder 的会话来源与事件优先级沿用上游。DeepWorks 目前只读，不提供额度查询、实时运行状态或消息控制。
+
+## 定制版与官方版并用
+
+启动 **Agent HUD Custom.app**，定制版的本地索引和设置默认保存在 `~/Library/Application Support/local.brainstream.agenthud.custom/`。它从客户端记录建立自己的索引，首次打开时可等收集完成再看历史统计。官方发行版提供的 Agent HUD Remote 属于上游产品扩展，仍可在官方应用中使用。[上游平台说明](platforms.md)
