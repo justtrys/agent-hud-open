@@ -1,14 +1,50 @@
 # Agent HUD 定开迭代规范
 
-本仓库从上游 `v0.7.5`（`16e5253210fef0dc17bb45b4e991e9eb926e83fc`）派生。源码远端名为 `upstream`，本地集成分支为 `custom/main`。上游 release 对应本机官方应用 0.7.5（521）。公开源码中各工作区的初始版本为 0.1.0。功能范围以该标签中的源码和实际验证为准。
+本仓库从上游 `v0.7.5`（`16e5253210fef0dc17bb45b4e991e9eb926e83fc`）派生，对应本机官方应用 0.7.5（521）。公开源码中各工作区的初始版本为 0.1.0。`upstream` 用于获取上游更新，`origin` 指向定制仓库。定制版只有一条长期开发主线。[定制主线 `custom/main`](https://github.com/justtrys/agent-hud-open/tree/custom/main)
 
 ## 从需求到版本
 
-1. 在 BrainStream 项目的 `requests/` 登记使用场景，在 `tasks/HUD-NNN.md` 写明需求 ID、目标平台和可以实际观察的验收结果。
-2. 从 `custom/main` 建立 `feature/HUD-NNN-短名` 或 `fix/HUD-NNN-短名`。仓库维护使用 `chore/HUD-NNN-短名`。每次提交解决一个可审阅的问题，标题采用 `HUD-NNN 动词和对象`。项目初始化使用 HUD-001。
-3. 按上游贡献指南开发。客户端专属的路径和解析器放在 `src/crates/agents`，主机发现和系统调用放在 `platform`，会话、去重、计量和 SQLite 状态由 `core` 管理，`runtime` 组合这些层。设置页和悬浮面板分别位于 `src/packages/app`、`src/packages/hud`。新增客户端先核对真实数据格式，再用不含私人内容的样本验证。同一个会话的多份证据只计一次。
-4. 在任务卡写明实际执行的命令、结果、对应提交和未覆盖平台。PM 或独立评审者核对差异和验收样例，通过后合并至 `custom/main`。出现回归时，用 `git revert` 撤销已合入的改动，保留提交记录。
-5. 本地应用交付在已验收的提交上创建带注释的标签 `custom/v0.7.5.N`（N 从 1 递增）。任务卡记录上游基线、标签、功能范围、构建入口和已知限制。后续升级上游时，先 `git fetch upstream --tags`，在单独的升级分支合并指定的新标签。核对上游新增源码是否归入 `source/`，工作流是否位于仓库根的 `.github/workflows/`，再验证接口、锁文件、本地补丁和回归结果后合回定开主线。
+```mermaid
+flowchart LR
+  issue["登记 Issue"] --> plan["排入目标版本"]
+  plan --> change["提交引用 Issue"]
+  change --> accept["验收并进入 custom/main"]
+  accept --> closed["关闭 Issue"]
+  closed --> release["按里程碑打标签并发布"]
+```
+
+### 1. 登记和排期
+
+每个可独立验收的需求或缺陷对应一个 GitHub Issue。先查重，已有条目直接补充。需求写明谁在什么场景需要什么行为，缺陷写明应用版本、平台、复现步骤、实测与预期。两者都列出能判断完成的验收条件。BrainStream 已登记的事项在 `requests/` 和 `tasks/` 中链接该 Issue，状态与验收结果以 Issue 为准。[定制仓库 Issues](https://github.com/justtrys/agent-hud-open/issues)
+
+PM 排期时将 Issue 归入以目标应用版本命名的 Milestone，例如 `0.7.5-custom.3`。待评估事项留在开放列表，确定范围后再排期。流程、文档等维护工作也可按 Issue 交付，仅在影响某个应用版本时纳入对应里程碑。[版本里程碑](https://github.com/justtrys/agent-hud-open/milestones)
+
+### 2. 提交和集成
+
+每个 commit 完成一项可审阅的改动。提交标题采用 `类型(可选范围): 动词和对象 (#Issue编号)`，例如下列示意中的 `#42` 和 `#43`。新增行为用 `feat`，修复缺陷用 `fix`，仅修改文档、测试、重构、CI 或维护配置时可分别用 `docs`、`test`、`refactor`、`ci`、`chore`。[Conventional Commits 1.0.0](https://www.conventionalcommits.org/zh-hans/v1.0.0/)
+
+```text
+feat(agents): 读取新客户端的会话记录 (#42)
+fix(hud): 修复深色主题下的图标显示 (#43)
+```
+
+小改动可在同步后的 `custom/main` 上验证并提交。需要并行开发、隔离或 PR 评审时，从最新 `custom/main` 建立临时分支 `issue/<编号>`，例如 `issue/43`。PR 目标选定制仓库的 `custom/main`，列出关联 Issue、改动和验证结果。合入且确认改动已在主线后清理对应临时分支。出现回归时，在 Issue 中记录影响，必要时用 `git revert` 还原相关提交。
+
+### 3. 验收和关闭
+
+实施者在 Issue 或关联 PR 记录实测平台、对应提交和验证结果。产品改动逐项核对 Issue 的验收条件。PM 或评审者复核重要改动。验收通过且实现已进入 `custom/main` 后关闭 Issue。如果 `custom/main` 已设为 GitHub 默认分支，可在验收通过的 PR 描述中写 `Closes #43`，让合并自动关闭对应 Issue。直接提交或仓库默认分支仍为其他分支时，在 Issue 中链接主线提交并手动关闭。[GitHub 的 Issue 关闭规则](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue)
+
+### 4. 交付版本
+
+一个版本可包含多项已验收的 Issue。发布前核对 Milestone，将未完成的条目移回待排期或排入后续版本。对本次发布的 `custom/main` 提交构建、回归并验收安装包，核对应用版本与构建号。沿用 `0.7.5-custom.N` 的应用版本和 `custom/v0.7.5.N` 的带注释 Git 标签，例如 `0.7.5-custom.3` 对应 `custom/v0.7.5.3`。已交付序号依次递增，每个标签固定指向当次验收的提交。
+
+将当次标签推送到 `origin`，用同一标签发布 GitHub Release。版本说明列出功能、修复及关联 Issue，注明支持平台、安装包或实际交付入口和已知限制。交付后关闭该 Milestone。单独完成文档或仓库维护时，可在主线验收并关闭 Issue，等有应用变更需要交付时再发版。[定制版 Releases](https://github.com/justtrys/agent-hud-open/releases)
+
+## 源码与上游
+
+以下源码路径均相对 `source/`。客户端专属路径和解析器位于 `src/crates/agents`，主机发现和系统调用位于 `platform`，会话、去重、计量和 SQLite 状态由 `core` 管理，`runtime` 组合这些层。设置页与悬浮面板分别位于 `src/packages/app` 和 `src/packages/hud`。新增客户端先核对真实数据格式，再用不含私人内容的样本验证。同一会话的多份证据只计一次。
+
+升级上游时开 Issue 写明目标标签，执行 `git fetch upstream --tags`，再在该 Issue 的临时分支合并指定标签。核对新增源码在 `source/` 下、CI 工作流在仓库根的 `.github/workflows/` 下，验证接口、锁文件和定制功能后合回 `custom/main`。
 
 ## 开发与核验
 

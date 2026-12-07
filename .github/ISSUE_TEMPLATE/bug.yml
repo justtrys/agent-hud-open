@@ -1,0 +1,31 @@
+name: 缺陷报告
+description: 提供应用版本、复现步骤及实际表现。
+labels: [bug]
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: 运行环境和版本
+      description: 填写操作系统、Agent HUD 版本，以及涉及的客户端。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 复现步骤
+      description: 从打开哪个界面开始，按顺序写出操作。偶发问题请描述出现时的情况。
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: 实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果
+      description: 修复后，执行上述操作应看到什么？
+    validations:
+      required: true

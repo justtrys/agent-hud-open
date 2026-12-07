@@ -3,8 +3,9 @@ name: Windows desktop
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'codex/windows-*']
+    branches: [custom/main, 'codex/windows-*']
   pull_request:
+    branches: [custom/main]
 
 permissions:
   contents: read
