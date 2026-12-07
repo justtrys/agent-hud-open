@@ -86,7 +86,7 @@ fn qoder_session_details_include_runtime_segments_without_double_counting_the_tr
     assert_eq!(detail["usage"]["total"], 106);
     assert_eq!(detail["messages"][0]["text"], "Full reply");
 
-    fs::remove_file(transcript).unwrap();
+    fs::remove_file(&transcript).unwrap();
     request("refresh", json!({}));
     let detail = request("session_detail", json!({"id": ID}));
     assert_eq!(detail["usage"]["total"], 315);
@@ -111,6 +111,25 @@ fn qoder_session_details_include_runtime_segments_without_double_counting_the_tr
     assert_eq!(detail["session"]["logPath"], json!(second));
     assert_eq!(detail["usage"]["total"], 315);
     assert_eq!(detail["messages"].as_array().unwrap().len(), 2);
+
+    // Qoder Desktop 0.6.1 on qoder.com writes a transcript even when it bills
+    // a turn only in credits. Its messages and zero token usage take precedence.
+    let user = json!({"type":"user","sessionId":ID,"uuid":"u1",
+        "timestamp":"2026-11-23T10:00:00Z","origin":{"kind":"human"},
+        "humanInput":{"mode":"prompt","text":"Desktop question"},
+        "message":{"role":"user","content":[{"type":"text","text":"Desktop question"}]}});
+    let mut credited = assistant;
+    credited["message"]["usage"] = json!({"billable":true,"credits":0.25,
+        "input_tokens":0,"output_tokens":0,"cache_read_input_tokens":0,
+        "cache_creation_input_tokens":0});
+    fs::write(&transcript, format!("{user}\n{credited}\n")).unwrap();
+    request("refresh", json!({}));
+    let list = request("sessions", json!({"scope":"all", "source":"qoder"}));
+    assert_eq!(list["items"].as_array().unwrap().len(), 1);
+    let detail = request("session_detail", json!({"id": ID}));
+    assert_eq!(detail["session"]["title"], "Desktop question");
+    assert_eq!(detail["usage"]["total"], 0);
+    assert_eq!(detail["messages"][1]["text"], "Full reply");
     drop(stdin);
     assert!(engine.wait().unwrap().success());
 }

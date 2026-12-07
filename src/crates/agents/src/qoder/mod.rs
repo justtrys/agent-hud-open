@@ -14,6 +14,7 @@
 //! CLI's lines in the CLI's `projects` folder, read with the CLI's. Its own
 //! chat list, an SQLite store in its data folder, is not read. When a
 //! transcript is absent, runtime segments supply turn usage and prompt previews.
+//! Desktop 0.6.1 on macOS uses the same paths and bundle identifier.
 //!
 //! `Qoder/SharedClientCache/cli/projects` is the Qoder IDE's client cache
 //! as agentsview reads it, and QoderWork's folder is agentsview's too;
@@ -95,6 +96,7 @@ static QODER_DISCOVERY: Discovery = Discovery {
     sessions: &[QODER_PROJECTS, QODER_IDE_PROJECTS, QODER_EVENTS],
     commands: &["qoder", "qodercli"],
     apps: &["Qoder"],
+    bundles: &["com.qoder.app"],
     ..Discovery::NONE
 };
 static QODER_CN_DISCOVERY: Discovery = Discovery {
